@@ -15,11 +15,11 @@ import {
   FiLock,
   FiArrowLeft,
 } from "react-icons/fi";
-import { usePatient } from "../../queries/patients"; // Same API query
-import Loader from "../../common/Loader";
-import FamilyMembersSection from "../patients/components/FamilyMembersSection";
-import { usePermission } from "../../hooks/usePermission";
-import { PatientAvatar } from "../patients/PatientList";
+import { usePatient } from "../../../queries/patients"; // Same API query
+import Loader from "../../../common/Loader";
+import FamilyMembersSection from "../../patients/components/FamilyMembersSection";
+import { usePermission } from "../../../hooks/usePermission";
+import { PatientAvatar } from "../../patients/PatientList";
 
 const TABS = [
   { key: "overview", label: "Overview", icon: FiUser },

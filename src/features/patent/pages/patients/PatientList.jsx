@@ -259,7 +259,7 @@ const PatientList = () => {
             {total > 0 && ` · ${total} total`}
           </p>
         </div>
-        {canManage && (
+        {/* {canManage && (
           <button
             onClick={handleAdd}
             className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-surface hover:bg-brand-700"
@@ -267,7 +267,7 @@ const PatientList = () => {
             <FiPlus className="h-4 w-4" />
             Add Patient
           </button>
-        )}
+        )} */}
       </div>
 
       {/* Filters Bar */}
