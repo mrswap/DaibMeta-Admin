@@ -1,11 +1,10 @@
 // // src/features/patent/pages/settings/components/SettingsGroupTab.jsx
 
-// import { useState, useEffect, useMemo, useRef } from "react";
+// import { useState, useEffect, useMemo } from "react";
 // import { FiSave, FiAlertCircle } from "react-icons/fi";
 // import { useUpdateSetting } from "../../../queries/settings";
 // import SettingField from "./SettingField";
 
-// // Normalize any backend representation of a boolean
 // const parseBool = (v) => {
 //   if (typeof v === "boolean") return v;
 //   if (typeof v === "number") return v !== 0;
@@ -16,47 +15,31 @@
 //   return false;
 // };
 
-// // Normalize server value into the shape we store in local state
-// const normalizeServerValue = (setting) =>
-//   setting.type === "boolean" ? parseBool(setting.value) : setting.value;
+// const normalizeServerValue = (setting) => {
+//   if (!setting) return "";
+//   if (setting.type === "boolean") return parseBool(setting.value);
+//   return setting.value !== null && setting.value !== undefined
+//     ? String(setting.value)
+//     : "";
+// };
 
 // const SettingsGroupTab = ({ group, settings = [], canManage = false }) => {
 //   const updateMutation = useUpdateSetting();
-
 //   const [values, setValues] = useState({});
 //   const [savingId, setSavingId] = useState(null);
 
-//   // Track which setting ids we've already initialized, so a refetch
-//   // (triggered by saving one field) does NOT wipe unsaved edits on others.
-//   const initializedRef = useRef(new Set());
-//   // Track the last server value we saw per id, so we can detect genuine
-//   // server-side changes and re-sync only those fields.
-//   const lastServerRef = useRef(new Map());
-
+//   // API se data aane par state update karo
 //   useEffect(() => {
 //     setValues((prev) => {
 //       const next = { ...prev };
-//       let mutated = false;
-
+//       let changed = false;
 //       settings.forEach((s) => {
-//         const serverVal = normalizeServerValue(s);
-//         const lastServer = lastServerRef.current.get(s.id);
-
-//         const isNew = !initializedRef.current.has(s.id);
-//         const serverChanged =
-//           lastServer !== undefined &&
-//           JSON.stringify(lastServer) !== JSON.stringify(serverVal);
-
-//         if (isNew || serverChanged) {
-//           next[s.id] = serverVal;
-//           initializedRef.current.add(s.id);
-//           lastServerRef.current.set(s.id, serverVal);
-//           mutated = true;
+//         if (next[s.id] === undefined) {
+//           next[s.id] = normalizeServerValue(s);
+//           changed = true;
 //         }
-//         // If neither: keep whatever the user has in local state (unsaved edit).
 //       });
-
-//       return mutated ? next : prev;
+//       return changed ? next : prev;
 //     });
 //   }, [settings]);
 
@@ -83,20 +66,9 @@
 //       status: setting.status,
 //     };
 
-//     // Optimistically record the new server value so the refetch that
-//     // follows this mutation doesn't treat it as a "server change" and
-//     // re-render other fields unnecessarily.
-//     const normalized = normalizeServerValue({
-//       ...setting,
-//       value: payload.value,
-//     });
-//     lastServerRef.current.set(setting.id, normalized);
-
 //     updateMutation.mutate(
 //       { id: setting.id, payload },
-//       {
-//         onSettled: () => setSavingId(null),
-//       },
+//       { onSettled: () => setSavingId(null) },
 //     );
 //   };
 
@@ -124,7 +96,6 @@
 
 //   return (
 //     <div className="space-y-3">
-//       {/* Restricted notice */}
 //       {isRestricted && (
 //         <div className="flex items-start gap-3 rounded-lg border border-warn-200 bg-warn-50/50 px-4 py-3">
 //           <FiAlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-warn-700" />
@@ -140,24 +111,28 @@
 //         </div>
 //       )}
 
-//       {/* Settings list */}
 //       <div className="divide-y divide-ink-100 overflow-hidden rounded-lg border border-ink-100 bg-surface">
 //         {settings.map((setting) => {
 //           const isSaving = savingId === setting.id;
 //           const initialValue = normalizeServerValue(setting);
-//           const hasChanged = values[setting.id] !== initialValue;
+//           const currentValue =
+//             values[setting.id] !== undefined
+//               ? values[setting.id]
+//               : initialValue;
+//           const hasChanged = currentValue !== initialValue;
 
 //           return (
 //             <div key={setting.id} className="transition-colors">
 //               <div className="px-5 py-5 sm:px-6">
 //                 <SettingField
+//                   // ✅ THE FIX: Force SettingField (and ReactQuill) to remount when server data arrives
+//                   key={`${setting.id}-${currentValue?.length || 0}`}
 //                   setting={setting}
-//                   value={values[setting.id]}
+//                   value={currentValue}
 //                   onChange={(v) => handleChange(setting.id, v)}
 //                   canManage={canManage}
 //                 />
 
-//                 {/* Save button — only when changed or saving, AND canManage */}
 //                 {canManage && (hasChanged || isSaving) && (
 //                   <div className="mt-3 flex justify-end">
 //                     <button
@@ -190,7 +165,6 @@
 //         })}
 //       </div>
 
-//       {/* Unsaved indicator */}
 //       {canManage && changedCount > 0 && (
 //         <div className="pointer-events-none sticky bottom-4 z-10 flex justify-end">
 //           <div className="pointer-events-auto flex items-center gap-2 rounded-lg border border-ink-200 bg-surface px-3 py-2 shadow-md">
@@ -336,8 +310,10 @@ const SettingsGroupTab = ({ group, settings = [], canManage = false }) => {
             <div key={setting.id} className="transition-colors">
               <div className="px-5 py-5 sm:px-6">
                 <SettingField
-                  // ✅ THE FIX: Force SettingField (and ReactQuill) to remount when server data arrives
-                  key={`${setting.id}-${currentValue?.length || 0}`}
+                  // ✅ FIX: Use a stable key based on server data only.
+                  // Do NOT include currentValue.length here — that changes on
+                  // every keystroke and remounts ReactQuill, causing focus loss.
+                  key={`${setting.id}-${setting.updated_at || "static"}`}
                   setting={setting}
                   value={currentValue}
                   onChange={(v) => handleChange(setting.id, v)}
