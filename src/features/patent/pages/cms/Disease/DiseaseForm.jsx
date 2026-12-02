@@ -49,13 +49,12 @@ const DiseaseForm = () => {
 
   const validationSchema = Yup.object({
     heading: Yup.string().required("Disease Name is required").max(150),
-    description: Yup.string()
-      .required("Description is required")
-      .test(
-        "not-empty",
-        "Content cannot be empty",
-        (val) => stripHtml(val).length > 0,
-      ),
+    description: Yup.string().required("Description is required"),
+    // .test(
+    //   "not-empty",
+    //   "Content cannot be empty",
+    //   (val) => stripHtml(val).length > 0,
+    // ),
   });
 
   const handleImageChange = (e) => {
