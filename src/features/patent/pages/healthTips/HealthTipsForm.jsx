@@ -397,18 +397,17 @@ const HealthTipsForm = () => {
   const validationSchema = Yup.object({
     heading: Yup.string().required("Heading is required").max(150),
     tag: Yup.string().required("Tag is required").max(50),
-    content: Yup.string()
-      .required("Content is required")
-      .test(
-        "content-length",
-        `Maximum ${MAX_CONTENT_LENGTH} characters allowed`,
-        (val) => stripHtml(val).length <= MAX_CONTENT_LENGTH,
-      )
-      .test(
-        "content-not-empty",
-        "Content is required",
-        (val) => stripHtml(val).length > 0,
-      ),
+    content: Yup.string().required("Content is required"),
+    // .test(
+    //   "content-length",
+    //   `Maximum ${MAX_CONTENT_LENGTH} characters allowed`,
+    //   (val) => stripHtml(val).length <= MAX_CONTENT_LENGTH,
+    // )
+    // .test(
+    //   "content-not-empty",
+    //   "Content is required",
+    //   (val) => stripHtml(val).length > 0,
+    // ),
   });
 
   const handleImageChange = (e) => {
