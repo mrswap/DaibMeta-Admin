@@ -287,12 +287,12 @@ const Step1Patient = ({ formData, setFormData, onNext }) => {
       </div>
 
       {/* Patient Form Modal — for creating new patient */}
-      <PatientForm
+      {/* <PatientForm
         open={patientFormOpen}
         onClose={() => setPatientFormOpen(false)}
         initialData={null}
         onSuccess={handlePatientCreated}
-      />
+      /> */}
     </div>
   );
 };
