@@ -125,8 +125,10 @@
 //             <div key={setting.id} className="transition-colors">
 //               <div className="px-5 py-5 sm:px-6">
 //                 <SettingField
-//                   // ✅ THE FIX: Force SettingField (and ReactQuill) to remount when server data arrives
-//                   key={`${setting.id}-${currentValue?.length || 0}`}
+//                   // ✅ FIX: Use a stable key based on server data only.
+//                   // Do NOT include currentValue.length here — that changes on
+//                   // every keystroke and remounts ReactQuill, causing focus loss.
+//                   key={`${setting.id}-${setting.updated_at || "static"}`}
 //                   setting={setting}
 //                   value={currentValue}
 //                   onChange={(v) => handleChange(setting.id, v)}
@@ -213,7 +215,6 @@ const SettingsGroupTab = ({ group, settings = [], canManage = false }) => {
   const [values, setValues] = useState({});
   const [savingId, setSavingId] = useState(null);
 
-  // API se data aane par state update karo
   useEffect(() => {
     setValues((prev) => {
       const next = { ...prev };
@@ -233,28 +234,32 @@ const SettingsGroupTab = ({ group, settings = [], canManage = false }) => {
     setValues((prev) => ({ ...prev, [id]: newValue }));
   };
 
-  const handleSave = (setting) => {
+  // 🔥 FIXED handleSave
+  const handleSave = async (setting) => {
     if (!canManage) return;
     setSavingId(setting.id);
 
-    const payload = {
-      group: setting.group,
-      key: setting.key,
-      value:
-        setting.type === "boolean"
-          ? values[setting.id]
-            ? 1
-            : 0
-          : values[setting.id],
-      type: setting.type,
-      is_public: setting.is_public,
-      status: setting.status,
-    };
+    try {
+      const payload = {
+        group: setting.group,
+        key: setting.key,
+        value:
+          setting.type === "boolean"
+            ? values[setting.id]
+              ? 1
+              : 0
+            : values[setting.id],
+        type: setting.type,
+        is_public: setting.is_public,
+        status: setting.status,
+      };
 
-    updateMutation.mutate(
-      { id: setting.id, payload },
-      { onSettled: () => setSavingId(null) },
-    );
+      await updateMutation.mutateAsync({ id: setting.id, payload });
+    } catch (err) {
+      console.error("[SettingsGroupTab] save error:", err);
+    } finally {
+      setSavingId(null);
+    }
   };
 
   const changedCount = useMemo(() => {
@@ -310,9 +315,6 @@ const SettingsGroupTab = ({ group, settings = [], canManage = false }) => {
             <div key={setting.id} className="transition-colors">
               <div className="px-5 py-5 sm:px-6">
                 <SettingField
-                  // ✅ FIX: Use a stable key based on server data only.
-                  // Do NOT include currentValue.length here — that changes on
-                  // every keystroke and remounts ReactQuill, causing focus loss.
                   key={`${setting.id}-${setting.updated_at || "static"}`}
                   setting={setting}
                   value={currentValue}
