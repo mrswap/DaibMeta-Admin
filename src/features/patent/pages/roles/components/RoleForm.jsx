@@ -124,11 +124,11 @@ const RoleForm = ({ open, onClose, initialData }) => {
     name: Yup.string()
       .trim()
       .required("Role name is required")
-      .max(150, "Max 150 characters")
-      .matches(
-        /^[a-z0-9]+(?:_[a-z0-9]+)*$/,
-        "Only lowercase letters, numbers and underscores allowed",
-      ),
+      .max(150, "Max 150 characters"),
+    // .matches(
+    //   /^[a-z0-9]+(?:_[a-z0-9]+)*$/,
+    //   "Only lowercase letters, numbers and underscores allowed",
+    // ),
     label: Yup.string().trim().max(150, "Max 150 characters"),
     description: Yup.string().nullable(),
     status: Yup.boolean(),
