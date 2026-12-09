@@ -15,6 +15,14 @@
 //     consultation: (id) => [...visitKeys.detail(id), "consultation"],
 //     documents: (id) => [...visitKeys.detail(id), "documents"],
 //     payments: (id) => [...visitKeys.detail(id), "payments"],
+//     // Follow-ups
+//     followUps: ["follow-ups"],
+//     followUpLists: () => [...visitKeys.followUps, "list"],
+//     followUpList: (filters) => [...visitKeys.followUpLists(), filters],
+//     visitFollowUps: (visitId) => [...visitKeys.followUps, "visit", visitId],
+//     followUpDetail: (id) => [...visitKeys.followUps, "detail", id],
+//     // Health history
+//     health: (type, visitId) => ["visit-health", type, visitId],
 //     // Slot selector helpers
 //     providerAvailabilities: (providerId) => [
 //         "slotSelector",
@@ -48,6 +56,11 @@
 //     if (Array.isArray(body.data?.list)) return body.data.list;
 //     return [];
 // };
+
+// const normalizePaginated = (body) => ({
+//     list: normalizeList(body),
+//     meta: body?.meta || body?.data?.meta || {},
+// });
 
 // // ==================== CONSTANTS ====================
 // export const VISIT_STATUSES = [
@@ -84,6 +97,17 @@
 //     { value: "auto_slot", label: "Auto (Slot End)" },
 // ];
 
+// // Health reading types
+// export const SUGAR_READING_TYPES = [
+//     { value: "fasting", label: "Fasting" },
+//     { value: "post_breakfast", label: "Post Breakfast" },
+//     { value: "before_lunch", label: "Before Lunch" },
+//     { value: "post_lunch", label: "Post Lunch" },
+//     { value: "before_dinner", label: "Before Dinner" },
+//     { value: "post_dinner", label: "Post Dinner" },
+//     { value: "random", label: "Random" },
+// ];
+
 // // ==================== LABEL HELPERS ====================
 // export const getVisitStatusLabel = (status) => {
 //     const found = VISIT_STATUSES.find((s) => s.value === status);
@@ -102,6 +126,11 @@
 
 // export const getDocumentTypeLabel = (type) => {
 //     const found = DOCUMENT_TYPES.find((d) => d.value === type);
+//     return found?.label || type;
+// };
+
+// export const getSugarReadingTypeLabel = (type) => {
+//     const found = SUGAR_READING_TYPES.find((s) => s.value === type);
 //     return found?.label || type;
 // };
 
@@ -139,7 +168,7 @@
 // };
 
 // // ==================== LIST ====================
-// export const useVisits = (params = {}) => {
+// export const useVisits = (params = {}, options = {}) => {
 //     return useQuery({
 //         queryKey: visitKeys.list(params),
 //         queryFn: () =>
@@ -151,15 +180,17 @@
 //                 };
 //             }),
 //         keepPreviousData: true,
+//         ...options,
 //     });
 // };
 
 // // ==================== SINGLE ====================
-// export const useVisit = (id) => {
+// export const useVisit = (id, options = {}) => {
 //     return useQuery({
 //         queryKey: visitKeys.detail(id),
 //         queryFn: () => api.get(`/admin/visits/${id}`).then((r) => r.data.data),
 //         enabled: !!id,
+//         ...options,
 //     });
 // };
 
@@ -187,8 +218,9 @@
 //     return useMutation({
 //         mutationFn: ({ id, payload }) =>
 //             api.put(`/admin/visits/${id}`, payload).then((r) => r.data),
-//         onSuccess: () => {
+//         onSuccess: (_, variables) => {
 //             qc.invalidateQueries({ queryKey: visitKeys.all });
+//             qc.invalidateQueries({ queryKey: visitKeys.detail(variables.id) });
 //             toast.success("Visit updated successfully");
 //         },
 //         onError: (err) => {
@@ -206,8 +238,9 @@
 //             api
 //                 .post(`/admin/visits/${id}/lifecycle`, { action })
 //                 .then((r) => r.data),
-//         onSuccess: (data) => {
+//         onSuccess: (data, variables) => {
 //             qc.invalidateQueries({ queryKey: visitKeys.all });
+//             qc.invalidateQueries({ queryKey: visitKeys.detail(variables.id) });
 //             toast.success(data?.message || "Visit updated successfully");
 //         },
 //         onError: (err) => {
@@ -281,7 +314,36 @@
 //     });
 // };
 
-// // ==================== FOLLOW-UP ====================
+// // ==================== FOLLOW-UPS ====================
+// // Admin-level follow-up history (filters: patient_id, provider_id, visit_id, date_from, date_to)
+// export const useFollowUpHistory = (params = {}, options = {}) => {
+//     return useQuery({
+//         queryKey: visitKeys.followUpList(params),
+//         queryFn: () =>
+//             api.get("/admin/visits/follow-ups", { params }).then((r) =>
+//                 normalizePaginated(r.data),
+//             ),
+//         keepPreviousData: true,
+//         ...options,
+//     });
+// };
+
+// // Visit-specific follow-ups (list)
+// export const useVisitFollowUps = (visitId, options = {}) => {
+//     return useQuery({
+//         queryKey: visitKeys.visitFollowUps(visitId),
+//         queryFn: () =>
+//             api
+//                 .get("/admin/follow-ups", {
+//                     params: { visit_id: visitId, per_page: 100 },
+//                 })
+//                 .then((r) => normalizeList(r.data)),
+//         enabled: !!visitId,
+//         ...options,
+//     });
+// };
+
+// // Create follow-up for a visit
 // export const useCreateFollowUp = () => {
 //     const qc = useQueryClient();
 //     const toast = useToast();
@@ -290,8 +352,14 @@
 //             api
 //                 .post(`/admin/visits/${visitId}/follow-ups`, payload)
 //                 .then((r) => r.data),
-//         onSuccess: () => {
-//             qc.invalidateQueries({ queryKey: visitKeys.all });
+//         onSuccess: (_, variables) => {
+//             qc.invalidateQueries({ queryKey: visitKeys.followUps });
+//             qc.invalidateQueries({
+//                 queryKey: visitKeys.visitFollowUps(variables.visitId),
+//             });
+//             qc.invalidateQueries({
+//                 queryKey: visitKeys.detail(variables.visitId),
+//             });
 //             toast.success("Follow-up created successfully");
 //         },
 //         onError: (err) => {
@@ -300,9 +368,10 @@
 //     });
 // };
 
+// // Single follow-up details
 // export const useFollowUp = (followUpId) => {
 //     return useQuery({
-//         queryKey: [...visitKeys.all, "follow-up", followUpId],
+//         queryKey: visitKeys.followUpDetail(followUpId),
 //         queryFn: () =>
 //             api
 //                 .get(`/admin/visits/follow-ups/${followUpId}`)
@@ -402,6 +471,63 @@
 //     });
 // };
 
+// // ==================== HEALTH HISTORY ====================
+// // Blood Pressure
+// export const useBloodPressureHistory = (visitId, params = {}, options = {}) => {
+//     return useQuery({
+//         queryKey: [...visitKeys.health("bp", visitId), params],
+//         queryFn: () =>
+//             api
+//                 .get(`/admin/visits/${visitId}/health/blood-pressure`, { params })
+//                 .then((r) => r.data.data),
+//         enabled: !!visitId,
+//         keepPreviousData: true,
+//         ...options,
+//     });
+// };
+
+// // Blood Sugar
+// export const useBloodSugarHistory = (visitId, params = {}, options = {}) => {
+//     return useQuery({
+//         queryKey: [...visitKeys.health("sugar", visitId), params],
+//         queryFn: () =>
+//             api
+//                 .get(`/admin/visits/${visitId}/health/blood-sugar`, { params })
+//                 .then((r) => r.data.data),
+//         enabled: !!visitId,
+//         keepPreviousData: true,
+//         ...options,
+//     });
+// };
+
+// // Calories
+// export const useCalorieHistory = (visitId, params = {}, options = {}) => {
+//     return useQuery({
+//         queryKey: [...visitKeys.health("calories", visitId), params],
+//         queryFn: () =>
+//             api
+//                 .get(`/admin/visits/${visitId}/health/calories`, { params })
+//                 .then((r) => r.data.data),
+//         enabled: !!visitId,
+//         keepPreviousData: true,
+//         ...options,
+//     });
+// };
+
+// // BMI
+// export const useBMIHistory = (visitId, params = {}, options = {}) => {
+//     return useQuery({
+//         queryKey: [...visitKeys.health("bmi", visitId), params],
+//         queryFn: () =>
+//             api
+//                 .get(`/admin/visits/${visitId}/health/bmi`, { params })
+//                 .then((r) => r.data.data),
+//         enabled: !!visitId,
+//         keepPreviousData: true,
+//         ...options,
+//     });
+// };
+
 // // ==================== SLOT SELECTOR HELPERS ====================
 // // In hooks ko SlotSelector.jsx use karta hai — same file mein hain
 // // taaki bookingCalendar.js pe depend na karna pade.
@@ -464,6 +590,7 @@
 //         staleTime: 1000 * 60 * 1,
 //     });
 // };
+
 
 // src/features/patent/queries/visits.js
 
@@ -674,6 +801,24 @@ export const useCreateVisit = () => {
         },
         onError: (err) => {
             toast.error(getErrorMessage(err, "Failed to create visit"));
+        },
+    });
+};
+
+// ==================== EMERGENCY CREATE ====================
+export const useCreateEmergencyVisit = () => {
+    const qc = useQueryClient();
+    const toast = useToast();
+    return useMutation({
+        mutationFn: (payload) =>
+            api.post("/admin/visits/emergency", payload).then((r) => r.data),
+        onSuccess: () => {
+            qc.invalidateQueries({ queryKey: visitKeys.all });
+            qc.invalidateQueries({ queryKey: ["bookingCalendar"] });
+            toast.success("Emergency visit created successfully");
+        },
+        onError: (err) => {
+            toast.error(getErrorMessage(err, "Failed to create emergency visit"));
         },
     });
 };
