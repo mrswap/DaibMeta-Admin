@@ -26,7 +26,8 @@
 // import PatientForm from "../pages/patients/components/PatientForm";
 // import PatientView from "../pages/patients/components/PatientView";
 // import AppUserList from "../pages/appUsers/AppUserList";
-// import AppUserView from "../pages/appUsers/AppUserView";
+// import AppUserView from "../pages/appUsers/components/AppUserView";
+// import AppUserForm from "../pages/appUsers/components/AppUserForm";
 
 // import AvailabilityList from "../pages/providerAvailability/AvailabilityList";
 // import AvailabilityWizard from "../pages/providerAvailability/AvailabilityWizard";
@@ -193,7 +194,9 @@
 
 //           {/* ==================== App Users ==================== */}
 //           <Route path="app-users" element={<AppUserList />} />
+//           <Route path="app-users/new" element={<AppUserForm />} />
 //           <Route path="app-users/:id" element={<AppUserView />} />
+//           <Route path="app-users/:id/edit" element={<AppUserForm />} />
 
 //           {/* Appointments & Visits */}
 //           <Route path="appointments" element={<AppointmentList />} />
@@ -407,6 +410,7 @@ import ProfilePage from "../pages/profile/ProfilePage";
 import SpecializationList from "../pages/specializations/SpecializationList";
 import RoleList from "../pages/roles/RoleList";
 import RoleDetail from "../pages/roles/RoleDetail";
+import RoleFormPage from "../pages/roles/RoleFormPage";
 import StaffList from "../pages/staff/StaffList";
 import StaffFormPage from "../pages/staff/components/StaffFormPage";
 import StaffProfileView from "../pages/staff/components/StaffProfileView";
@@ -769,7 +773,9 @@ const AdminRoutes = () => {
           <Route path="staff/:id" element={<StaffProfileView />} />
           <Route path="staff/:id/edit" element={<StaffFormPage />} />
           <Route path="roles" element={<RoleList />} />
+          <Route path="roles/new" element={<RoleFormPage />} />
           <Route path="roles/:id" element={<RoleDetail />} />
+          <Route path="roles/:id/edit" element={<RoleFormPage />} />
           <Route path="specializations" element={<SpecializationList />} />
           <Route path="appointment-types" element={<AppointmentTypeList />} />
           <Route path="settings" element={<SettingsPage />} />

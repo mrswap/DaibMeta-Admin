@@ -15,6 +15,8 @@
 // import BookedSlotDetailsModal from "./components/BookedSlotDetailsModal";
 // import Loader from "../../common/Loader";
 // import { usePermission } from "../../hooks/usePermission";
+// // ✅ AuthStore import kiya heading dynamic karne ke liye
+// import { useAuthStore } from "../../../../stores/authStore";
 
 // // ==================== HELPERS ====================
 // const todayStr = () => {
@@ -66,6 +68,13 @@
 // const BookingCalendar = () => {
 //   const navigate = useNavigate();
 //   const { can, isLoading: permLoading } = usePermission();
+
+//   // ✅ User check for Dynamic Heading
+//   const user = useAuthStore((s) => s.user);
+//   const isProvider =
+//     user?.is_provider === true ||
+//     user?.role?.name === "doctor" ||
+//     user?.role_name === "doctor";
 
 //   const canViewAppointment = can("appointment", "view");
 //   const canManageAppointment = can("appointment", "manage");
@@ -335,11 +344,11 @@
 
 //   return (
 //     <div className="space-y-4 sm:space-y-5">
-//       {/* Header */}
+//       {/* ✅ DYNAMIC HEADER */}
 //       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 //         <div className="min-w-0">
 //           <h1 className="font-jakarta text-xl font-bold text-ink-900 sm:text-2xl">
-//             Booking Calendar
+//             {isProvider ? "My Booking Calendar" : "Booking Calendar"}
 //           </h1>
 //           <p className="mt-0.5 text-xs text-ink-500 sm:text-sm">
 //             View all providers' slots and book appointments directly
@@ -445,10 +454,12 @@
 
 // export default BookingCalendar;
 
+// src/features/patent/pages/bookingCalendar/BookingCalendar.jsx
+
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { FiCalendar, FiLock } from "react-icons/fi";
+import { FiCalendar, FiLock, FiAlertTriangle } from "react-icons/fi";
 import {
   useAllAvailabilities,
   getProviderColor,
@@ -460,9 +471,10 @@ import ProviderTabs from "./components/ProviderTabs";
 import SlotList from "./components/SlotList";
 import QuickBookingModal from "./components/QuickBookingModal";
 import BookedSlotDetailsModal from "./components/BookedSlotDetailsModal";
+import EmergencyBookingModal from "./components/EmergencyBookingModal";
+import EmergencyVisitsSection from "./components/EmergencyVisitsSection";
 import Loader from "../../common/Loader";
 import { usePermission } from "../../hooks/usePermission";
-// ✅ AuthStore import kiya heading dynamic karne ke liye
 import { useAuthStore } from "../../../../stores/authStore";
 
 // ==================== HELPERS ====================
@@ -497,6 +509,15 @@ const pickDateForMonth = (year, month) => {
   return `${year}-${String(month + 1).padStart(2, "0")}-01`;
 };
 
+const getVisitScheduleDate = (visit) => {
+  if (!visit) return null;
+  if (visit.visit_schedule?.date) return visit.visit_schedule.date;
+  if (visit.appointment?.appointment_date)
+    return visit.appointment.appointment_date;
+  if (visit.created_at) return visit.created_at.slice(0, 10);
+  return null;
+};
+
 const CLOSED_BOOKING_MODAL = {
   open: false,
   slot: null,
@@ -516,7 +537,6 @@ const BookingCalendar = () => {
   const navigate = useNavigate();
   const { can, isLoading: permLoading } = usePermission();
 
-  // ✅ User check for Dynamic Heading
   const user = useAuthStore((s) => s.user);
   const isProvider =
     user?.is_provider === true ||
@@ -526,6 +546,7 @@ const BookingCalendar = () => {
   const canViewAppointment = can("appointment", "view");
   const canManageAppointment = can("appointment", "manage");
   const canViewAvailability = can("availability", "view");
+  const canManageVisit = can("visits", "manage");
 
   const queryClient = useQueryClient();
 
@@ -537,11 +558,8 @@ const BookingCalendar = () => {
   });
 
   const [bookingModal, setBookingModal] = useState(CLOSED_BOOKING_MODAL);
-
   const [bookedSlotModal, setBookedSlotModal] = useState(CLOSED_BOOKED_MODAL);
-
-  // ✅ Quick booking modal se aaye the? to yahan uska state save rahega,
-  //    Back dabane par isi se wapas khulega. null = direct calendar se khula.
+  const [emergencyModalOpen, setEmergencyModalOpen] = useState(false);
   const [returnToBooking, setReturnToBooking] = useState(null);
 
   // ==================== AVAILABILITIES ====================
@@ -561,6 +579,15 @@ const BookingCalendar = () => {
     });
     return map;
   }, [allVisits]);
+
+  const emergencyVisits = useMemo(() => {
+    if (!selectedDate) return [];
+    return allVisits.filter((v) => {
+      if (v.is_emergency !== true) return false;
+      const d = getVisitScheduleDate(v);
+      return d === selectedDate;
+    });
+  }, [allVisits, selectedDate]);
 
   // ==================== PROVIDERS ====================
   const providers = useMemo(() => {
@@ -708,14 +735,11 @@ const BookingCalendar = () => {
     });
   };
 
-  // SlotList se direct click -> Back nahi dikhana, isliye return state clear
   const handleBookedSlotClickFromList = (slot, appointmentId = null) => {
     setReturnToBooking(null);
     handleBookedSlotClick(slot, appointmentId);
   };
 
-  // ✅ QuickBookingModal ke andar se booked appointment par click
-  //    → booking modal ka state save karo, usko close karo, details modal kholo
   const handleViewBookedAppointment = (slot, appointmentId = null) => {
     setReturnToBooking({
       open: true,
@@ -727,11 +751,9 @@ const BookingCalendar = () => {
     handleBookedSlotClick(slot, appointmentId);
   };
 
-  // ✅ Details modal ka Back button -> details band, quick booking wapas
   const handleBackToBooking = () => {
     if (!returnToBooking) return;
 
-    // fresh slot data (status/appointments change hue ho sakte hain)
     const savedStart = returnToBooking.slot?.start_time;
     const freshSlot =
       apiSlots.find((s) => s.start_time === savedStart) || returnToBooking.slot;
@@ -754,7 +776,6 @@ const BookingCalendar = () => {
     }
   };
 
-  // ==================== BOOKING SUCCESS → REFRESH SLOTS ====================
   const handleBookingSuccess = () => {
     setBookingModal(CLOSED_BOOKING_MODAL);
 
@@ -763,6 +784,14 @@ const BookingCalendar = () => {
     });
     queryClient.invalidateQueries({ queryKey: ["visits"] });
     queryClient.invalidateQueries({ queryKey: ["bookingCalendar"] });
+  };
+
+  const handleEmergencySuccess = () => {
+    queryClient.invalidateQueries({ queryKey: ["visits"] });
+    queryClient.invalidateQueries({ queryKey: ["bookingCalendar"] });
+    queryClient.invalidateQueries({
+      queryKey: ["providerAvailabilities", "slots"],
+    });
   };
 
   if (isLoading || permLoading) {
@@ -801,7 +830,21 @@ const BookingCalendar = () => {
             View all providers' slots and book appointments directly
           </p>
         </div>
+
+        {canManageVisit && (
+          <button
+            type="button"
+            onClick={() => setEmergencyModalOpen(true)}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-danger-300 bg-danger-50 px-3.5 py-2 text-xs font-semibold text-danger-800 transition hover:border-danger-400 hover:bg-danger-100"
+          >
+            <FiAlertTriangle className="h-3.5 w-3.5" />
+            Emergency Booking
+          </button>
+        )}
       </div>
+
+      {/* ✅ Emergency strip at TOP (above calendar/slots) */}
+      <EmergencyVisitsSection visits={emergencyVisits} />
 
       {/* Split layout */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[3fr_2fr] lg:gap-5">
@@ -894,6 +937,14 @@ const BookingCalendar = () => {
         date={bookedSlotModal.date}
         initialAppointmentId={bookedSlotModal.selectedAppointmentId}
         onBack={returnToBooking ? handleBackToBooking : undefined}
+      />
+
+      {/* ✅ Emergency Booking Modal */}
+      <EmergencyBookingModal
+        open={emergencyModalOpen}
+        onClose={() => setEmergencyModalOpen(false)}
+        providers={providers}
+        onSuccess={handleEmergencySuccess}
       />
     </div>
   );

@@ -193,45 +193,63 @@ const AppointmentTypeList = () => {
     },
     {
       header: "Actions",
-      render: (_, row) => (
-        <div className="flex items-center justify-end gap-1">
-          {/* View Permission */}
-          {canView && (
-            <IconBtn title="View" onClick={() => handleView(row.id)}>
-              <FiEye className="h-4 w-4" />
-            </IconBtn>
-          )}
+      render: (_, row) => {
+        // id 1 ke liye edit/delete hide
+        const hideEditDelete = row.id === 1;
 
-          {/* Manage Permission */}
-          {canManage && (
-            <>
-              <IconBtn title="Edit" onClick={() => handleEdit(row)}>
-                <FiEdit2 className="h-4 w-4" />
-              </IconBtn>
+        return (
+          <div className="flex items-center justify-end gap-1">
+            {/* 1. VIEW (Fixed slot) */}
+            <div className="flex w-8 justify-center">
+              {canView && (
+                <IconBtn title="View" onClick={() => handleView(row.id)}>
+                  <FiEye className="h-4 w-4" />
+                </IconBtn>
+              )}
+            </div>
 
-              <ActionToggle
-                active={row.status}
-                onClick={() => handleToggleClick(row)}
-                loading={
-                  toggleStatus.isPending && toggleStatus.variables === row.id
-                }
-              />
+            {/* 2. TOGGLE (Fixed slot) */}
+            <div className="flex w-8 justify-center">
+              {canManage && (
+                <ActionToggle
+                  active={row.status}
+                  onClick={() => handleToggleClick(row)}
+                  loading={
+                    toggleStatus.isPending && toggleStatus.variables === row.id
+                  }
+                />
+              )}
+            </div>
 
-              <IconBtn
-                title="Delete"
-                onClick={() => handleDeleteClick(row)}
-                danger
-              >
-                <FiTrash2 className="h-4 w-4" />
-              </IconBtn>
-            </>
-          )}
+            {/* 3. EDIT (Fixed slot) */}
+            <div className="flex w-8 justify-center">
+              {canManage && !hideEditDelete && (
+                <IconBtn title="Edit" onClick={() => handleEdit(row)}>
+                  <FiEdit2 className="h-4 w-4" />
+                </IconBtn>
+              )}
+            </div>
 
-          {!canView && !canManage && (
-            <span className="text-xs text-ink-400">—</span>
-          )}
-        </div>
-      ),
+            {/* 4. DELETE (Fixed slot) */}
+            <div className="flex w-8 justify-center">
+              {canManage && !hideEditDelete && (
+                <IconBtn
+                  title="Delete"
+                  onClick={() => handleDeleteClick(row)}
+                  danger
+                >
+                  <FiTrash2 className="h-4 w-4" />
+                </IconBtn>
+              )}
+            </div>
+
+            {/* Fallback empty state */}
+            {!canView && !canManage && (
+              <span className="text-xs text-ink-400">—</span>
+            )}
+          </div>
+        );
+      },
     },
   ];
 
