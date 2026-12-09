@@ -732,7 +732,7 @@ const VisitEdit = () => {
           administrator.
         </p>
         <button
-          onClick={() => navigate(`/visits/${id}`)}
+          onClick={() => navigate(`/visits`)}
           className="mt-4 cursor-pointer rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-surface hover:bg-brand-700"
         >
           Back to Visit
@@ -762,7 +762,7 @@ const VisitEdit = () => {
         <div className="min-w-0">
           <button
             type="button"
-            onClick={() => navigate(`/visits/${id}`)}
+            onClick={() => navigate(`/visits`)}
             className="mb-2 inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink-500 hover:text-ink-700"
           >
             <FiArrowLeft className="h-3.5 w-3.5" />
