@@ -15,6 +15,7 @@
 // import SpecializationList from "../pages/specializations/SpecializationList";
 // import RoleList from "../pages/roles/RoleList";
 // import RoleDetail from "../pages/roles/RoleDetail";
+// import RoleFormPage from "../pages/roles/RoleFormPage";
 // import StaffList from "../pages/staff/StaffList";
 // import StaffFormPage from "../pages/staff/components/StaffFormPage";
 // import StaffProfileView from "../pages/staff/components/StaffProfileView";
@@ -377,7 +378,9 @@
 //           <Route path="staff/:id" element={<StaffProfileView />} />
 //           <Route path="staff/:id/edit" element={<StaffFormPage />} />
 //           <Route path="roles" element={<RoleList />} />
+//           <Route path="roles/new" element={<RoleFormPage />} />
 //           <Route path="roles/:id" element={<RoleDetail />} />
+//           <Route path="roles/:id/edit" element={<RoleFormPage />} />
 //           <Route path="specializations" element={<SpecializationList />} />
 //           <Route path="appointment-types" element={<AppointmentTypeList />} />
 //           <Route path="settings" element={<SettingsPage />} />
@@ -523,6 +526,7 @@ import SubcategoryList from "../pages/store/subcategory/SubcategoryList";
 import SubcategoryForm from "../pages/store/subcategory/SubcategoryForm";
 import ProductList from "../pages/store/product/ProductList";
 import ProductForm from "../pages/store/product/ProductForm";
+import PincodeList from "../pages/store/pincodes/PincodeList";
 import ChargesForm from "../pages/store/charges/ChargesForm";
 import SellerInfoForm from "../pages/store/seller/SellerInfoForm";
 import StoreLeadList from "../pages/store/leads/StoreLeadList";
@@ -762,6 +766,7 @@ const AdminRoutes = () => {
           <Route path="store/products" element={<ProductList />} />
           <Route path="store/products/new" element={<ProductForm />} />
           <Route path="store/products/:id/edit" element={<ProductForm />} />
+          <Route path="store/pincodes" element={<PincodeList />} />
           <Route path="store/charges" element={<ChargesForm />} />
           <Route path="store/seller" element={<SellerInfoForm />} />
           <Route path="store/leads" element={<StoreLeadList />} />
