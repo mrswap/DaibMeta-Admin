@@ -25,6 +25,18 @@
 //     .replace(/&nbsp;/g, " ")
 //     .trim();
 
+// // 🔥 Quill junk HTML cleaner
+// const cleanHtml = (html) => {
+//   if (!html) return "";
+//   return html
+//     .replace(/<span[^>]*style="[^"]*"[^>]*>/g, "")
+//     .replace(/<\/span>/g, "")
+//     .replace(/&nbsp;/g, " ")
+//     .replace(/\s+/g, " ")
+//     .replace(/>\s+</g, "><")
+//     .trim();
+// };
+
 // const HealthTipsForm = () => {
 //   const { id } = useParams();
 //   const navigate = useNavigate();
@@ -35,7 +47,12 @@
 //   const canView = can("health_tips", "view");
 //   const canManage = can("health_tips", "manage");
 
-//   const { data: existing, isLoading: isFetching } = useHealthTip(id);
+//   const {
+//     data: existing,
+//     isLoading: isFetching,
+//     isError,
+//     error,
+//   } = useHealthTip(id);
 //   const createMutation = useCreateHealthTip();
 //   const updateMutation = useUpdateHealthTip();
 
@@ -58,18 +75,7 @@
 //   const validationSchema = Yup.object({
 //     heading: Yup.string().required("Heading is required").max(150),
 //     tag: Yup.string().required("Tag is required").max(50),
-//     content: Yup.string()
-//       .required("Content is required")
-//       .test(
-//         "content-length",
-//         `Maximum ${MAX_CONTENT_LENGTH} characters allowed`,
-//         (val) => stripHtml(val).length <= MAX_CONTENT_LENGTH,
-//       )
-//       .test(
-//         "content-not-empty",
-//         "Content is required",
-//         (val) => stripHtml(val).length > 0,
-//       ),
+//     content: Yup.string().required("Content is required"),
 //   });
 
 //   const handleImageChange = (e) => {
@@ -97,32 +103,44 @@
 //     if (fileInputRef.current) fileInputRef.current.value = "";
 //   };
 
-//   const handleSubmit = (values, { setSubmitting }) => {
+//   // 🔥 FIXED handleSubmit — try/finally guarantees loader band
+//   const handleSubmit = async (values, { setSubmitting }) => {
 //     if (!canManage) {
 //       setSubmitting(false);
 //       return;
 //     }
-//     const formData = new FormData();
-//     formData.append("heading", values.heading);
-//     formData.append("tag", values.tag);
-//     formData.append("content", values.content);
-//     formData.append("is_active", values.is_active ? "1" : "0");
 
-//     if (imageFile) formData.append("image", imageFile);
-//     if (removeImage) formData.append("remove_image", "1");
+//     try {
+//       // 🔥 Junk HTML hatao
+//       const cleanedContent = cleanHtml(values.content);
 
-//     const onSuccess = () => navigate("/health-tips");
+//       // Debug size
+//       const sizeMB =
+//         new Blob([cleanedContent], { type: "text/html" }).size / (1024 * 1024);
+//       console.log(`📦 Health Tip content size: ${sizeMB.toFixed(2)} MB`);
 
-//     if (id) {
-//       updateMutation.mutate(
-//         { id, formData },
-//         { onSettled: () => setSubmitting(false), onSuccess },
-//       );
-//     } else {
-//       createMutation.mutate(formData, {
-//         onSettled: () => setSubmitting(false),
-//         onSuccess,
-//       });
+//       const formData = new FormData();
+//       formData.append("heading", values.heading);
+//       formData.append("tag", values.tag);
+//       formData.append("content", cleanedContent);
+//       formData.append("is_active", values.is_active ? "1" : "0");
+
+//       if (imageFile) formData.append("image", imageFile);
+//       if (removeImage) formData.append("remove_image", "1");
+
+//       if (id) {
+//         await updateMutation.mutateAsync({ id, formData });
+//       } else {
+//         await createMutation.mutateAsync(formData);
+//       }
+
+//       console.log("[HealthTipsForm] submit success, navigating...");
+//       navigate("/health-tips");
+//     } catch (err) {
+//       console.error("[HealthTipsForm] submit error:", err);
+//     } finally {
+//       // ✅ GUARANTEED
+//       setSubmitting(false);
 //     }
 //   };
 
@@ -130,7 +148,35 @@
 //     return <Loader text="Checking permissions..." />;
 //   }
 
-//   if (id && isFetching) return <Loader text="Loading tip details..." />;
+//   if (id && isFetching) {
+//     return (
+//       <div className="flex flex-col h-64 items-center justify-center">
+//         <Loader text="Loading tip details..." />
+//         <p className="mt-3 text-xs text-ink-400">
+//           Large records may take a few seconds...
+//         </p>
+//       </div>
+//     );
+//   }
+
+//   if (id && isError) {
+//     return (
+//       <div className="flex flex-col h-64 items-center justify-center p-6 text-center">
+//         <h2 className="text-lg font-semibold text-danger-500">
+//           Failed to load tip
+//         </h2>
+//         <p className="text-sm text-ink-600 mb-4">
+//           {error?.message || "Unknown error"}
+//         </p>
+//         <button
+//           onClick={() => window.location.reload()}
+//           className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+//         >
+//           Retry
+//         </button>
+//       </div>
+//     );
+//   }
 
 //   if (!canView || !canManage) {
 //     return (
@@ -398,16 +444,6 @@ const HealthTipsForm = () => {
     heading: Yup.string().required("Heading is required").max(150),
     tag: Yup.string().required("Tag is required").max(50),
     content: Yup.string().required("Content is required"),
-    // .test(
-    //   "content-length",
-    //   `Maximum ${MAX_CONTENT_LENGTH} characters allowed`,
-    //   (val) => stripHtml(val).length <= MAX_CONTENT_LENGTH,
-    // )
-    // .test(
-    //   "content-not-empty",
-    //   "Content is required",
-    //   (val) => stripHtml(val).length > 0,
-    // ),
   });
 
   const handleImageChange = (e) => {
@@ -592,11 +628,11 @@ const HealthTipsForm = () => {
                   </label>
 
                   <div className="flex flex-col md:flex-row md:items-start gap-6">
-                    {/* LEFT: Image Upload / Preview */}
+                    {/* LEFT: Image Upload / Preview — 16:10 landscape */}
                     <div className="shrink-0">
                       {imagePreview ? (
                         <div className="relative inline-block">
-                          <div className="flex h-[160px] w-[128px] items-center justify-center overflow-hidden rounded-xl border border-ink-200 bg-white">
+                          <div className="flex h-[180px] w-[288px] items-center justify-center overflow-hidden rounded-xl border border-ink-200 bg-white">
                             <img
                               src={imagePreview}
                               alt="Tip preview"
@@ -615,7 +651,7 @@ const HealthTipsForm = () => {
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="flex h-[160px] w-[128px] flex-col items-center justify-center border border-dashed rounded-xl bg-ink-50/40 text-ink-500 hover:border-brand-300 hover:text-brand-700 transition"
+                          className="flex h-[180px] w-[288px] flex-col items-center justify-center border border-dashed rounded-xl bg-ink-50/40 text-ink-500 hover:border-brand-300 hover:text-brand-700 transition"
                         >
                           <FiUpload className="h-5 w-5 mb-1" />
                           <span className="text-xs text-center px-1">
@@ -631,17 +667,17 @@ const HealthTipsForm = () => {
                         className="hidden"
                       />
                       {imageError && (
-                        <p className="text-danger-500 text-xs mt-1 max-w-[128px]">
+                        <p className="text-danger-500 text-xs mt-1 max-w-[288px]">
                           {imageError}
                         </p>
                       )}
                     </div>
 
-                    {/* RIGHT: Simple Text Guide */}
+                    {/* RIGHT: Simple Text Guide — sirf size + max MB */}
                     <div className="text-xs text-ink-600 space-y-1.5 mt-1">
                       <p>
                         <span className="font-medium text-ink-900">Size:</span>{" "}
-                        1080 x 1350 px
+                        720 x 450 px
                       </p>
                       <p className="pt-1">Max 2 MB. JPG / PNG / WebP.</p>
                     </div>
