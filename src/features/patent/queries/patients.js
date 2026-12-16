@@ -1,3 +1,6 @@
+
+// // src/features/patent/queries/patients.js
+
 // import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 // import { api } from '../../../lib/axios';
 // import { useToast } from '../common/toast/ToastContext';
@@ -10,9 +13,13 @@
 //     details: () => [...patientKeys.all, 'detail'],
 //     detail: (id) => [...patientKeys.details(), id],
 //     family: (id) => [...patientKeys.all, 'family', id],
+
+//     // App Users Keys
+//     appUsers: () => [...patientKeys.all, 'app-users'],
+//     appUserList: (filters) => [...patientKeys.appUsers(), 'list', filters],
 // };
 
-// // ==================== LIST ====================
+// // ==================== PATIENTS LIST ====================
 // export const usePatients = (params = {}) => {
 //     return useQuery({
 //         queryKey: patientKeys.list(params),
@@ -39,7 +46,34 @@
 //     });
 // };
 
-// // ==================== SINGLE ====================
+// // ==================== APP USERS LIST ====================
+// export const useAppUsers = (params = {}) => {
+//     return useQuery({
+//         queryKey: patientKeys.appUserList(params),
+//         queryFn: () =>
+//             api.get('/admin/patients/app-users', { params }).then((r) => {
+//                 const body = r.data.data || {};
+//                 if (body.data && Array.isArray(body.data)) {
+//                     return { list: body.data, meta: body.meta || {} };
+//                 }
+//                 if (Array.isArray(body)) {
+//                     return {
+//                         list: body,
+//                         meta: {
+//                             total: body.length,
+//                             current_page: 1,
+//                             last_page: 1,
+//                             per_page: body.length,
+//                         },
+//                     };
+//                 }
+//                 return { list: [], meta: {} };
+//             }),
+//         keepPreviousData: true,
+//     });
+// };
+
+// // ==================== SINGLE PATIENT ====================
 // export const usePatient = (id) => {
 //     return useQuery({
 //         queryKey: patientKeys.detail(id),
@@ -73,7 +107,7 @@
 //     return data?.message || fallback;
 // };
 
-// // ==================== CREATE ====================
+// // ==================== CREATE PATIENT ====================
 // export const useCreatePatient = () => {
 //     const qc = useQueryClient();
 //     const toast = useToast();
@@ -90,7 +124,7 @@
 //     });
 // };
 
-// // ==================== UPDATE ====================
+// // ==================== UPDATE PATIENT ====================
 // export const useUpdatePatient = () => {
 //     const qc = useQueryClient();
 //     const toast = useToast();
@@ -107,7 +141,7 @@
 //     });
 // };
 
-// // ==================== DELETE ====================
+// // ==================== DELETE PATIENT ====================
 // export const useDeletePatient = () => {
 //     const qc = useQueryClient();
 //     const toast = useToast();
@@ -124,7 +158,7 @@
 //     });
 // };
 
-// // ==================== TOGGLE STATUS ====================
+// // ==================== TOGGLE PATIENT STATUS ====================
 // export const useTogglePatientStatus = () => {
 //     const qc = useQueryClient();
 //     const toast = useToast();
@@ -139,7 +173,7 @@
 //             toast.error(getErrorMessage(err, "Failed to toggle status"));
 //         },
 //     });
-// };
+// }; 
 
 
 // src/features/patent/queries/patients.js
@@ -163,56 +197,78 @@ export const patientKeys = {
 };
 
 // ==================== PATIENTS LIST ====================
-export const usePatients = (params = {}) => {
+export const usePatients = (params = {}, options = {}) => {
     return useQuery({
         queryKey: patientKeys.list(params),
         queryFn: () =>
             api.get('/admin/patients', { params }).then((r) => {
-                const body = r.data.data || {};
-                if (body.data && Array.isArray(body.data)) {
-                    return { list: body.data, meta: body.meta || {} };
+                const root = r.data ?? {};
+
+                // Case 1: { success, message, data: [...], meta: {...} }
+                if (Array.isArray(root.data)) {
+                    return { list: root.data, meta: root.meta || {} };
                 }
-                if (Array.isArray(body)) {
+
+                // Case 2: { data: { data: [...], meta: {...} } }
+                if (root.data && Array.isArray(root.data.data)) {
+                    return { list: root.data.data, meta: root.data.meta || {} };
+                }
+
+                // Case 3: raw array
+                if (Array.isArray(root)) {
                     return {
-                        list: body,
+                        list: root,
                         meta: {
-                            total: body.length,
+                            total: root.length,
                             current_page: 1,
                             last_page: 1,
-                            per_page: body.length,
+                            per_page: root.length,
                         },
                     };
                 }
+
                 return { list: [], meta: {} };
             }),
         keepPreviousData: true,
+        ...options,
     });
 };
 
 // ==================== APP USERS LIST ====================
-export const useAppUsers = (params = {}) => {
+export const useAppUsers = (params = {}, options = {}) => {
     return useQuery({
         queryKey: patientKeys.appUserList(params),
         queryFn: () =>
             api.get('/admin/patients/app-users', { params }).then((r) => {
-                const body = r.data.data || {};
-                if (body.data && Array.isArray(body.data)) {
-                    return { list: body.data, meta: body.meta || {} };
+                const root = r.data ?? {};
+
+                // Case 1: { success, message, data: [...], meta: {...} }
+                if (Array.isArray(root.data)) {
+                    return { list: root.data, meta: root.meta || {} };
                 }
-                if (Array.isArray(body)) {
+
+                // Case 2: { data: { data: [...], meta: {...} } }
+                if (root.data && Array.isArray(root.data.data)) {
+                    return { list: root.data.data, meta: root.data.meta || {} };
+                }
+
+                // Case 3: raw array
+                if (Array.isArray(root)) {
                     return {
-                        list: body,
+                        list: root,
                         meta: {
-                            total: body.length,
+                            total: root.length,
                             current_page: 1,
                             last_page: 1,
-                            per_page: body.length,
+                            per_page: root.length,
                         },
                     };
                 }
+
                 return { list: [], meta: {} };
             }),
         keepPreviousData: true,
+        ...options,
     });
 };
 
@@ -316,4 +372,4 @@ export const useTogglePatientStatus = () => {
             toast.error(getErrorMessage(err, "Failed to toggle status"));
         },
     });
-}; 
+};

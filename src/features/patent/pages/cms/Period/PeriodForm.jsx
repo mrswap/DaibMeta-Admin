@@ -276,11 +276,10 @@ const PeriodForm = () => {
   };
 
   const validationSchema = Yup.object({
-    content: Yup.string()
-      .required("Content is required")
-      .test("desc-length", "Maximum 10000 characters allowed", (val) => {
-        return stripHtml(val).length <= 10000;
-      }),
+    content: Yup.string().required("Content is required"),
+    // .test("desc-length", "Maximum 10000 characters allowed", (val) => {
+    //   return stripHtml(val).length <= 10000;
+    // }),
   });
 
   // 🔥 FIXED handleSubmit — try/finally guarantees loader band
