@@ -197,7 +197,7 @@ const TABS = [
     key: "payment",
     label: "Payment",
     icon: FiDollarSign,
-    provider: false,
+    provider: true,
     staff: true,
   },
 ];
