@@ -12,6 +12,8 @@
 //   FiLock,
 //   FiUser,
 //   FiPhone,
+//   FiPlus,
+//   FiEdit2,
 // } from "react-icons/fi";
 // import {
 //   useAppUsers,
@@ -67,6 +69,17 @@
 
 //   const list = data?.list || [];
 //   const meta = data?.meta || {};
+
+//   // ==================== NAVIGATION HANDLERS (PAGES, NOT MODALS) ====================
+//   const handleAdd = () => {
+//     if (!canManage) return;
+//     navigate("/app-users/new");
+//   };
+
+//   const handleEdit = (item) => {
+//     if (!canManage) return;
+//     navigate(`/app-users/${item.id}/edit`);
+//   };
 
 //   const handleView = (itemOrId) => {
 //     if (!canView) return;
@@ -179,6 +192,9 @@
 
 //           {canManage && (
 //             <>
+//               <IconBtn title="Edit" onClick={() => handleEdit(row)}>
+//                 <FiEdit2 className="h-4 w-4" />
+//               </IconBtn>
 //               <ActionToggle
 //                 active={row.status}
 //                 onClick={() => handleToggleClick(row)}
@@ -221,6 +237,7 @@
 
 //   return (
 //     <div className="space-y-5">
+//       {/* Header */}
 //       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 //         <div>
 //           <h1 className="font-jakarta text-2xl font-bold text-ink-900">
@@ -231,18 +248,18 @@
 //             {total > 0 && ` · ${total} total`}
 //           </p>
 //         </div>
+//         {canManage && (
+//           <button
+//             onClick={handleAdd}
+//             className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-surface hover:bg-brand-700"
+//           >
+//             <FiPlus className="h-4 w-4" />
+//             Add App User
+//           </button>
+//         )}
 //       </div>
 
-//       {canManage && (
-//         <button
-//           onClick={handleAdd}
-//           className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-surface hover:bg-brand-700"
-//         >
-//           <FiPlus className="h-4 w-4" />
-//           Add Patient
-//         </button>
-//       )}
-
+//       {/* Filters Bar */}
 //       <div className="flex flex-col gap-3 rounded-xl border border-ink-100 bg-surface p-4 lg:flex-row lg:items-center">
 //         <div className="flex flex-1 items-center gap-2 rounded-lg border border-form-border bg-form-bg px-3">
 //           <FiSearch className="h-4 w-4 text-ink-400" />
@@ -290,6 +307,7 @@
 //                 ? "bg-brand-50 text-brand-700"
 //                 : "text-ink-500 hover:bg-ink-50"
 //             }`}
+//             title="Grid view"
 //           >
 //             <FiGrid className="h-4 w-4" />
 //           </button>
@@ -301,12 +319,14 @@
 //                 ? "bg-brand-50 text-brand-700"
 //                 : "text-ink-500 hover:bg-ink-50"
 //             }`}
+//             title="Table view"
 //           >
 //             <FiList className="h-4 w-4" />
 //           </button>
 //         </div>
 //       </div>
 
+//       {/* Content */}
 //       {isLoading ? (
 //         <Loader text="Loading app users..." />
 //       ) : list.length === 0 ? (
@@ -317,8 +337,19 @@
 //           <p className="mt-1 text-xs text-ink-500">
 //             {search
 //               ? "Try a different search term or clear filters."
-//               : "No app users have registered yet."}
+//               : canManage
+//                 ? "Add your first app user to get started."
+//                 : "No app users have registered yet."}
 //           </p>
+//           {!search && canManage && (
+//             <button
+//               onClick={handleAdd}
+//               className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-surface hover:bg-brand-700"
+//             >
+//               <FiPlus className="h-4 w-4" />
+//               Add App User
+//             </button>
+//           )}
 //         </div>
 //       ) : viewMode === "grid" ? (
 //         <>
@@ -328,6 +359,7 @@
 //                 key={user.id}
 //                 user={user}
 //                 onView={handleView}
+//                 onEdit={handleEdit}
 //                 onToggle={handleToggleClick}
 //                 onDelete={handleDeleteClick}
 //                 canManage={canManage}
@@ -398,9 +430,12 @@
 //   );
 // };
 
+// // ==================== HELPERS ====================
+
 // const AppUserCard = ({
 //   user,
 //   onView,
+//   onEdit,
 //   onToggle,
 //   onDelete,
 //   canManage,
@@ -455,6 +490,9 @@
 
 //         {canManage ? (
 //           <div className="flex gap-0.5">
+//             <IconBtn title="Edit" onClick={() => onEdit(user)}>
+//               <FiEdit2 className="h-3.5 w-3.5" />
+//             </IconBtn>
 //             <ActionToggle
 //               active={user.status}
 //               onClick={() => onToggle(user)}
@@ -511,7 +549,7 @@
 
 // src/features/patent/pages/appUsers/AppUserList.jsx
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   FiSearch,
@@ -562,12 +600,15 @@ const AppUserList = () => {
     item: null,
   });
 
-  const params = {
-    page,
-    per_page: perPage,
-    ...(search && { search }),
-    ...(statusFilter?.value && { status: statusFilter.value }),
-  };
+  const params = useMemo(
+    () => ({
+      page,
+      per_page: perPage,
+      ...(search && { search }),
+      ...(statusFilter?.value && { status: statusFilter.value }),
+    }),
+    [page, perPage, search, statusFilter],
+  );
 
   // List API (App Users specific)
   const { data, isLoading, isFetching, refetch } = useAppUsers(params, {
@@ -623,10 +664,11 @@ const AppUserList = () => {
     setConfirm({ open: false, type: null, item: null });
   };
 
-  const currentPage = meta.current_page || 1;
-  const lastPage = meta.last_page || 1;
-  const total = meta.total || 0;
-  const metaPerPage = meta.per_page || perPage;
+  // ==================== META (pagination) ====================
+  const currentPage = Number(meta.current_page) || 1;
+  const lastPage = Number(meta.last_page) || 1;
+  const total = Number(meta.total) || 0;
+  const metaPerPage = Number(meta.per_page) || perPage;
 
   if (permLoading && !canView) return <Loader text="Checking permissions..." />;
   if (!canView) {
@@ -648,7 +690,11 @@ const AppUserList = () => {
   const columns = [
     {
       header: "#",
-      render: (_, __, idx) => <span className="text-ink-500">{idx + 1}</span>,
+      render: (_, __, idx) => (
+        <span className="text-ink-500">
+          {(currentPage - 1) * metaPerPage + idx + 1}
+        </span>
+      ),
     },
     {
       header: "Patient ID",

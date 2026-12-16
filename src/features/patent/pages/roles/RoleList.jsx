@@ -16,7 +16,6 @@
 //   useToggleRoleStatus,
 //   useDeleteRole,
 // } from "../../queries/roles";
-// import RoleForm from "./components/RoleForm";
 // import Loader from "../../common/Loader";
 // import ConfirmModal from "../../common/ConfirmModal";
 // import CustomeTable from "../../common/table/CustomeTable";
@@ -49,9 +48,6 @@
 //   const [page, setPage] = useState(1);
 //   const [perPage] = useState(10);
 
-//   const [formOpen, setFormOpen] = useState(false);
-//   const [editData, setEditData] = useState(null);
-
 //   const [confirm, setConfirm] = useState({
 //     open: false,
 //     type: null,
@@ -82,14 +78,12 @@
 
 //   const handleAdd = () => {
 //     if (!canManage) return;
-//     setEditData(null);
-//     setFormOpen(true);
+//     navigate("/roles/new");
 //   };
 
 //   const handleEdit = (item) => {
 //     if (!canManage) return;
-//     setEditData(item);
-//     setFormOpen(true);
+//     navigate(`/roles/${item.id}/edit`);
 //   };
 
 //   const handleView = (id) => {
@@ -363,17 +357,6 @@
 //       )}
 
 //       {canManage && (
-//         <RoleForm
-//           open={formOpen}
-//           onClose={() => {
-//             setFormOpen(false);
-//             setEditData(null);
-//           }}
-//           initialData={editData}
-//         />
-//       )}
-
-//       {canManage && (
 //         <ConfirmModal
 //           open={confirm.open}
 //           title={confirmConfig.title}
@@ -419,7 +402,7 @@
 
 // src/features/patent/pages/roles/RoleList.jsx
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   FiPlus,
@@ -477,18 +460,19 @@ const RoleList = () => {
   const canView = can("roles", "view");
   const canManage = can("roles", "manage");
 
-  const params = {
-    page,
-    per_page: perPage,
-    ...(search && { search }),
-    ...(statusFilter?.value && { status: statusFilter.value }),
-    ...(systemFilter?.value && { is_system: systemFilter.value }),
-    ...(providerFilter?.value && { is_provider: providerFilter.value }),
-  };
+  const params = useMemo(
+    () => ({
+      page,
+      per_page: perPage,
+      ...(search && { search }),
+      ...(statusFilter?.value && { status: statusFilter.value }),
+      ...(systemFilter?.value && { is_system: systemFilter.value }),
+      ...(providerFilter?.value && { is_provider: providerFilter.value }),
+    }),
+    [page, perPage, search, statusFilter, systemFilter, providerFilter],
+  );
 
-  const { data, isLoading, isFetching, refetch } = useRoles(params, {
-    enabled: canView,
-  });
+  const { data, isLoading, isFetching, refetch } = useRoles(params);
   const toggleStatus = useToggleRoleStatus();
   const deleteMutation = useDeleteRole();
 
@@ -533,15 +517,20 @@ const RoleList = () => {
     setConfirm({ open: false, type: null, item: null });
   };
 
-  const currentPage = meta.current_page || 1;
-  const lastPage = meta.last_page || 1;
-  const total = meta.total || 0;
-  const metaPerPage = meta.per_page || perPage;
+  // ==================== META (pagination) ====================
+  const currentPage = Number(meta.current_page) || 1;
+  const lastPage = Number(meta.last_page) || 1;
+  const total = Number(meta.total) || 0;
+  const metaPerPage = Number(meta.per_page) || perPage;
 
   const columns = [
     {
       header: "#",
-      render: (_, __, idx) => <span className="text-ink-500">{idx + 1}</span>,
+      render: (_, __, idx) => (
+        <span className="text-ink-500">
+          {(currentPage - 1) * metaPerPage + idx + 1}
+        </span>
+      ),
     },
     {
       header: "Name",
