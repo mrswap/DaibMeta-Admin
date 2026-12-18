@@ -11,7 +11,7 @@ const SettingsSkeleton = () => {
           <div className="h-3 w-24 animate-pulse rounded bg-ink-200" />
         </div>
         <div className="space-y-1.5 p-2">
-          {[...Array(5)].map((_, i) => (
+          {[...Array(5)].map((_, i) => ( 
             <div
               key={i}
               className="h-9 w-full animate-pulse rounded-lg bg-ink-100/80"

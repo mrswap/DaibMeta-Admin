@@ -1,12 +1,13 @@
 // // src/features/patent/pages/serviceManager/leads/ServiceLeadList.jsx
 
-// import React, { useState } from "react";
+// import React, { useState, useMemo } from "react";
 // import { useNavigate } from "react-router-dom";
 // import {
 //   FiPlus,
 //   FiEdit2,
 //   FiTrash2,
 //   FiArrowRight,
+//   FiArrowLeft,
 //   FiSearch,
 //   FiGrid,
 //   FiImage,
@@ -14,13 +15,16 @@
 //   FiEye,
 //   FiFilter,
 //   FiRefreshCw,
+//   FiX,
 // } from "react-icons/fi";
 
 // import Loader from "../../../common/Loader";
+// import ConfirmModal from "../../../common/ConfirmModal";
 // import CustomeTable from "../../../common/table/CustomeTable";
 // import { FilterSelect, DatePicker } from "../../../common/form";
 // import {
 //   useServiceLeads,
+//   useDeleteService,
 //   LEAD_STATUSES,
 //   getLeadStatusLabel,
 // } from "../../../queries/serviceManager";
@@ -44,30 +48,37 @@
 //   const [dateFrom, setDateFrom] = useState("");
 //   const [dateTo, setDateTo] = useState("");
 //   const [page, setPage] = useState(1);
-//   const [perPage] = useState(15);
+//   const [perPage] = useState(10);
 //   const [filtersOpen, setFiltersOpen] = useState(false);
+//   const [deleteId, setDeleteId] = useState(null);
 
-//   const params = {
-//     page,
-//     per_page: perPage,
-//     search: search || undefined,
-//     status: statusFilter?.value,
-//     from_date: dateFrom || undefined,
-//     to_date: dateTo || undefined,
-//   };
+//   const params = useMemo(
+//     () => ({
+//       page,
+//       per_page: perPage,
+//       ...(search && { search }),
+//       ...(statusFilter?.value && { status: statusFilter.value }),
+//       ...(dateFrom && { from_date: dateFrom }),
+//       ...(dateTo && { to_date: dateTo }),
+//     }),
+//     [page, perPage, search, statusFilter, dateFrom, dateTo],
+//   );
 
 //   // API gated by view permission
 //   const { data, isLoading, isFetching, refetch } = useServiceLeads(params, {
 //     enabled: canView,
 //   });
 
+//   const deleteMutation = useDeleteService();
+
 //   const leads = data?.list || [];
 //   const meta = data?.meta || {};
 
-//   const currentPage = meta.current_page || 1;
-//   const lastPage = meta.last_page || 1;
-//   const total = meta.total || 0;
-//   const metaPerPage = meta.per_page || perPage;
+//   // ==================== META (pagination) ====================
+//   const currentPage = Number(meta.current_page) || 1;
+//   const lastPage = Number(meta.last_page) || 1;
+//   const total = Number(meta.total) || 0;
+//   const metaPerPage = Number(meta.per_page) || perPage;
 
 //   const clearFilters = () => {
 //     setSearch("");
@@ -92,6 +103,11 @@
 //   const handleView = (id) => {
 //     if (!canView) return;
 //     navigate(`/service-manager/leads/${id}`);
+//   };
+
+//   const handleConfirmDelete = () => {
+//     if (!canManage || !deleteId) return;
+//     deleteMutation.mutate(deleteId, { onSettled: () => setDeleteId(null) });
 //   };
 
 //   // ==================== PAGE ACCESS GUARD ====================
@@ -382,6 +398,20 @@
 //           />
 //         </div>
 //       )}
+
+//       {canManage && (
+//         <ConfirmModal
+//           open={!!deleteId}
+//           title="Delete Service"
+//           message="Are you sure you want to delete this service?"
+//           confirmText="Delete"
+//           cancelText="Cancel"
+//           variant="danger"
+//           onConfirm={handleConfirmDelete}
+//           onCancel={() => setDeleteId(null)}
+//           loading={deleteMutation.isPending}
+//         />
+//       )}
 //     </div>
 //   );
 // };
@@ -425,6 +455,13 @@ const STATUS_OPTIONS = LEAD_STATUSES.map((s) => ({
   label: s.label,
 }));
 
+// 🔥 Lead Type Options
+const LEAD_TYPE_OPTIONS = [
+  { value: "clinic_privileges", label: "Clinic Privileges" },
+  { value: "health_service_package", label: "Health Package" }, // 🔥 Changed label
+  { value: "service", label: "Service" },
+];
+
 const ServiceLeadList = () => {
   const navigate = useNavigate();
   const { can, isLoading: permLoading } = usePermission();
@@ -435,6 +472,7 @@ const ServiceLeadList = () => {
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState(null);
+  const [leadTypeFilter, setLeadTypeFilter] = useState(null);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
@@ -448,10 +486,11 @@ const ServiceLeadList = () => {
       per_page: perPage,
       ...(search && { search }),
       ...(statusFilter?.value && { status: statusFilter.value }),
+      ...(leadTypeFilter?.value && { lead_type: leadTypeFilter.value }),
       ...(dateFrom && { from_date: dateFrom }),
       ...(dateTo && { to_date: dateTo }),
     }),
-    [page, perPage, search, statusFilter, dateFrom, dateTo],
+    [page, perPage, search, statusFilter, leadTypeFilter, dateFrom, dateTo],
   );
 
   // API gated by view permission
@@ -473,15 +512,18 @@ const ServiceLeadList = () => {
   const clearFilters = () => {
     setSearch("");
     setStatusFilter(null);
+    setLeadTypeFilter(null);
     setDateFrom("");
     setDateTo("");
     setPage(1);
   };
 
-  const hasFilters = search || statusFilter || dateFrom || dateTo;
+  const hasFilters =
+    search || statusFilter || leadTypeFilter || dateFrom || dateTo;
   const activeFilterCount =
     (search ? 1 : 0) +
     (statusFilter ? 1 : 0) +
+    (leadTypeFilter ? 1 : 0) +
     (dateFrom ? 1 : 0) +
     (dateTo ? 1 : 0);
 
@@ -570,6 +612,17 @@ const ServiceLeadList = () => {
           )}
         </span>
       ),
+    },
+    {
+      header: "Lead Type",
+      render: (_, row) => {
+        const found = LEAD_TYPE_OPTIONS.find((t) => t.value === row.lead_type);
+        return (
+          <span className="inline-flex rounded-md bg-ink-100 px-2 py-0.5 text-[11px] font-medium text-ink-600">
+            {found?.label || row.lead_type || "—"}
+          </span>
+        );
+      },
     },
     {
       header: "Status",
@@ -701,7 +754,23 @@ const ServiceLeadList = () => {
 
         {filtersOpen && (
           <div className="space-y-3 rounded-xl border border-ink-100 bg-ink-50/40 p-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-ink-500">
+                  Lead Type
+                </label>
+                <FilterSelect
+                  options={LEAD_TYPE_OPTIONS}
+                  value={leadTypeFilter}
+                  onChange={(v) => {
+                    setLeadTypeFilter(v);
+                    setPage(1);
+                  }}
+                  placeholder="All Types"
+                  isClearable
+                />
+              </div>
+
               <div>
                 <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-ink-500">
                   Status
