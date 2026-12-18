@@ -13,7 +13,7 @@ const parseBool = (v) => {
     return s === "1" || s === "true" || s === "yes" || s === "on";
   }
   return false;
-};
+}; 
 
 const normalizeServerValue = (setting) => {
   if (!setting) return "";

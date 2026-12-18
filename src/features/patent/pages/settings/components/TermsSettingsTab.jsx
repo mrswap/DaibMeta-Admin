@@ -14,7 +14,7 @@ import { usePermission } from "../../../hooks/usePermission";
 
 const quillModules = {
   toolbar: [
-    [{ header: [1, 2, 3, 4, false] }],
+    [{ header: [1, 2, 3, 4, false] }], 
     [{ font: [] }],
     [{ size: ["small", false, "large", "huge"] }],
     ["bold", "italic", "underline", "strike"],
