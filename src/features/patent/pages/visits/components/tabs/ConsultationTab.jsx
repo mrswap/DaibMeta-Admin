@@ -47,7 +47,8 @@ const ConsultationTab = ({ visitId, visitStatus, canManage = false }) => {
   const [isEditing, setIsEditing] = useState(false);
   const updateMutation = useUpdateConsultation();
 
-  const isStatusEditable = visitStatus === "in_consultation";
+  const isStatusEditable =
+    visitStatus === "in_consultation" || visitStatus === "completed";
   const canEdit = canManage && isStatusEditable;
   const isEditable = canEdit && isEditing;
 
