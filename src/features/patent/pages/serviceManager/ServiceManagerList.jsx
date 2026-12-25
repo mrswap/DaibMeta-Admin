@@ -38,7 +38,7 @@ const ServiceManagerList = () => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState(null);
   const [page, setPage] = useState(1);
-  const [perPage] = useState(10);
+  const [perPage] = useState(12);
   const [deleteId, setDeleteId] = useState(null);
 
   const params = useMemo(
