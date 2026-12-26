@@ -101,7 +101,6 @@ const HealthPackagesView = () => {
 
   return (
     <div className="space-y-6">
-      {/* Scoped styles so rich-text content can't break the layout */}
       <style>{`
         .ql-content { word-break: break-word; overflow-wrap: anywhere; }
         .ql-content img { max-width: 100%; height: auto; display: block; }
