@@ -31,7 +31,7 @@ const HealthPackagesList = () => {
 
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [perPage] = useState(12);
+  const [perPage] = useState(100);
   const [deleteId, setDeleteId] = useState(null);
 
   const params = useMemo(
